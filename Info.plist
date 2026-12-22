@@ -1,0 +1,20 @@
+cat << 'EOF' > ~/QtCBM/QtCBM.app/Contents/Info.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key>
+    <string>QtCBM</string>
+    <key>CFBundleIdentifier</key>
+    <string>org.qtcbm.QtCBM</string>
+    <key>CFBundleName</key>
+    <string>QtCBM</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>14.0</string>
+</dict>
+</plist>
+EOF

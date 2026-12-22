@@ -25,7 +25,7 @@ QString CBMroutines::ptoa(unsigned char *s) {
             c = 0x3f;
         }
         *s++ = c;
-        str.append(c);
+        str.append(QChar(c));
     }
 
     return str;
@@ -92,7 +92,7 @@ QString CBMroutines::stringToPETSCII(QString pS, bool cbmctrlhasraw = false)
             if (pS.at(i).unicode() < 256)
             {
                 //qDebug() << "<256: " << pS.at(i).unicode();
-                output.append(pS.at(i).unicode()+57344);
+                output.append(QChar(pS.at(i).unicode()+57344));
             }
             else
             {
@@ -113,7 +113,7 @@ QString CBMroutines::PETSCIItoString(QString text)
     {
         if (text.at(i).unicode() > 57344)
         {
-            output.append(text.at(i).unicode()-57344);
+            output.append(QChar(text.at(i).unicode()-57344));
         }
     }
     qDebug() << output;
@@ -238,7 +238,7 @@ QByteArray CBMroutines::list_dir(QString filename)
     QString label = QString("0 \"%1\" %2").arg(ptoa((unsigned char *)name), -16).arg(ptoa((unsigned char *)id));
     //QStringList output = QStringList() << label;
     QByteArray output;
-    output.append("label|").append(label).append('\n');
+    output.append("label|").append(label.toUtf8()).append('\n');
 
     if (di_read(dh, buffer, 254) != 254)
     {
@@ -270,7 +270,7 @@ QByteArray CBMroutines::list_dir(QString filename)
                 //ptoa((unsigned char *)name);
                 //sprintf(quotename, "\"%s\"", name);
 
-                output.append("entry|").append(QString::number(size)).append('|').append(name).append('|').append(fileTypes.at(type)).append('\n');
+                output.append("entry|").append(QString::number(size).toUtf8()).append('|').append(name).append('|').append(fileTypes.at(type).toUtf8()).append('\n');
 
                 /* Print directory entry */
                 //dirEntry = QString("%1  %2%3").arg(size, -4).arg("\""+stringToPETSCII(QByteArray(name), false, true, true)+"\"", -18).arg(fileTypes.at(type));
@@ -280,7 +280,7 @@ QByteArray CBMroutines::list_dir(QString filename)
     }
 
     //output << QString("%1 blocks free").arg(di->blocksfree);
-    output.append("bfree|").append(QString::number(di->blocksfree)).append(" blocks free");
+    output.append("bfree|").append(QString::number(di->blocksfree).toUtf8()).append(" blocks free");
 
     di_close(dh);
     di_free_image(di);

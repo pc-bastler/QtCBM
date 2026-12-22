@@ -9,7 +9,7 @@
 #include <QMessageBox>
 #include <QProcessEnvironment>
 #include <QProgressBar>
-#include <QRegExp>
+#include <QtCore5Compat/QRegExp>
 #include <QString>
 #include <QThread>
 #include <QTreeWidgetItem>
@@ -88,7 +88,7 @@ FileWindow::FileWindow(QWidget *parent) :
 #ifdef Q_OS_OSX
     // Set up the environment to use bundled opencbm on Mac
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
-    env.insert("OPENCBM_HOME", QCoreApplication::applicationDirPath());
+    // env.insert("OPENCBM_HOME", QCoreApplication::applicationDirPath());
 
     proc_cbmcopy->setProcessEnvironment(env);
     proc_cbmDetect->setProcessEnvironment(env);
@@ -247,34 +247,20 @@ void FileWindow::writeD64FromArgs(QString filename)
 
 void FileWindow::writeCBMconf()
 {
-    QString confPath = QCoreApplication::applicationDirPath()+"/etc/opencbm.conf";
-    QDir appPath(QCoreApplication::applicationDirPath()); //+"/etc");
+    /* QString confPath = QDir::homePath() + "/.opencbm.conf";
+    QDir appPath(QCoreApplication::applicationDirPath());
 
     if (!appPath.exists("etc/"))
     {
-        if (!appPath.mkdir("etc/"))
-        {
-            QMessageBox::warning(this,"QtCBM","Unable to create opencbm.conf", QMessageBox::Ok, QMessageBox::Ok);
-        }
+        appPath.mkdir("etc/");
     }
 
-    QFile confFile(confPath);
-    if (confFile.open(QIODevice::ReadWrite | QIODevice::Text))
+    if (QFile::exists("/opt/homebrew/etc/opencbm.conf"))
     {
-        QTextStream stream(&confFile);
-        stream << "[plugins]" << endl;
-        stream << "default="+cableType << endl;
-        stream << "[xu1541]" << endl;
-        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xu1541.0.4.99.97.dylib" << endl;
-        stream << "[xum1541]" << endl;
-        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xum1541.0.4.99.97.dylib" << endl;
-    } else
-    {
-        QMessageBox::warning(this,"QtCBM","Unable to write opencbm.conf: "+confFile.errorString(), QMessageBox::Ok, QMessageBox::Ok);
-        return;
-    }
+        QFile::remove(confPath);
+        QFile::copy("/opt/homebrew/etc/opencbm.conf", confPath);
+    } */
 
-    confFile.close();
 }
 
 void FileWindow::loadSettings()
@@ -342,12 +328,12 @@ void FileWindow::loadSettings()
 
         if (cbmctrlhasraw)
         {
-            font8 = QFont("C64 Elite Mono", 7);
-            font11 = QFont("C64 Elite Mono", 10);
+            font8 = QFont("C64 Elite Mono", 12);
+            font11 = QFont("C64 Elite Mono", 14);
         } else
         {
-            font8 = QFont("C64 Pro Mono", 7);
-            font11 = QFont("C64 Pro Mono", 10);
+            font8 = QFont("C64 Pro Mono", 12);
+            font11 = QFont("C64 Pro Mono", 14);
         }
 
     ui->diskLabel->setFont(font11);
@@ -1247,7 +1233,7 @@ QString subWildCard(QString in)
 
     for (int i = 0; i < in.length(); i++)
     {
-        if (in.at(i) > 127)
+        if (in.at(i).unicode() > 127)
         {
             output.append('?');
         } else

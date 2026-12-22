@@ -4,6 +4,7 @@
 #include <QtSingleApplication>
 #include <QMessageBox>
 #include <QStandardPaths>
+#include <QTranslator>
 
 void localMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg)
 {
@@ -27,7 +28,7 @@ void localMessageHandler(QtMsgType type, const QMessageLogContext &context, cons
             txt = QString("Undefined message type. Message: %1").arg(msg);
     }
 
-    QString directory = QStandardPaths::locate(QStandardPaths::DataLocation, QString(), QStandardPaths::LocateDirectory);
+    QString directory = QStandardPaths::locate(QStandardPaths::AppDataLocation, QString(), QStandardPaths::LocateDirectory);
     if (directory.isEmpty())
         directory = QDir::homePath() + "/." + QCoreApplication::applicationName();
 
@@ -42,7 +43,7 @@ void localMessageHandler(QtMsgType type, const QMessageLogContext &context, cons
     QFile outFile(directory + "/messages.log");
     outFile.open(QIODevice::WriteOnly | QIODevice::Append);
     QTextStream ts(&outFile);
-    ts << txt << endl;
+    ts << txt << Qt::endl;
     ts.flush();
     outFile.close();
 }
@@ -51,6 +52,10 @@ int main(int argc, char *argv[])
 {
     qInstallMessageHandler(localMessageHandler);
     QtSingleApplication a("QtCBM", argc, argv);
+    QTranslator translator;
+    if (translator.load(QCoreApplication::applicationDirPath() + "/../Resources/QtCBM_de.qm")) {
+        a.installTranslator(&translator);
+    }
 
     if (a.isRunning())
     {
