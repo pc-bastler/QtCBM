@@ -12,7 +12,7 @@ class Selectd64FilesDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit Selectd64FilesDialog(QWidget *parent = 0);
+    explicit Selectd64FilesDialog(QWidget *parent = nullptr);
     void setD64File(QString filename);
     ~Selectd64FilesDialog();
 

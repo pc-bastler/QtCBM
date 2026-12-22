@@ -2,7 +2,6 @@
 #define FILEWINDOW_H
 
 #include <QFileSystemModel>
-#include <QFontDatabase>
 #include <QItemSelection>
 #include <QItemSelectionModel>
 #include <QMainWindow>
@@ -21,7 +20,7 @@ class FileWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    explicit FileWindow(QWidget *parent = 0);
+    explicit FileWindow(QWidget *parent = nullptr);
 
     /*!
      * \brief confirmExecute Displays the command and params to be executed and prompts for confirmation
@@ -112,7 +111,6 @@ private:
     Ui::FileWindow *ui;
     QFileSystemModel *foldersModel;
     QFileSystemModel *filesModel;
-    QFontDatabase *fontDB;
     QItemSelectionModel *selectModel;
     QSettings *settings;
     QProgressBar *progbar;

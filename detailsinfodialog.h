@@ -2,7 +2,7 @@
 #define DETAILSINFODIALOG_H
 
 #include <QDialog>
-#include <QMessageBox>
+#include <QStringList>
 
 namespace Ui {
 class detailsInfoDialog;
@@ -13,7 +13,7 @@ class detailsInfoDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit detailsInfoDialog(QWidget *parent = 0);
+    explicit detailsInfoDialog(QWidget *parent = nullptr);
     void setDetailText(QString);
     void setDetailText(QStringList);
     void setText(QString);

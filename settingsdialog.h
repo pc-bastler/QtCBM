@@ -14,7 +14,7 @@ class settingsDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit settingsDialog(QWidget *parent = 0);
+    explicit settingsDialog(QWidget *parent = nullptr);
     static QString findCBMUtil(QString name);
     ~settingsDialog();
 

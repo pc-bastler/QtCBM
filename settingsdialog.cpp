@@ -10,7 +10,7 @@ settingsDialog::settingsDialog(QWidget *parent) :
 {
     ui->setupUi(this);
 
-#ifdef Q_OS_OSX
+#ifdef Q_OS_MACOS
     ui->cableFrame->setEnabled(true);
 #endif
 
@@ -55,7 +55,7 @@ QString settingsDialog::findCBMUtil(QString name)
 #ifdef Q_OS_WIN
     return QStandardPaths::findExecutable(name+".exe");
 #endif
-#ifdef Q_OS_OSX
+#ifdef Q_OS_MACOS
     return QCoreApplication::applicationDirPath()+"/bin/"+name;
 #endif
 #ifdef Q_OS_LINUX

@@ -47,9 +47,9 @@ void Selectd64FilesDialog::setD64File(QString filename)
                 QString entry = CBMroutines::stringToPETSCII(line.at(2),true,true);
 
                 QTreeWidgetItem *item = new QTreeWidgetItem();
-                item->setText(0, CBMroutines::stringToPETSCII(QString(line.at(1)),true));
+                item->setText(0, CBMroutines::stringToPETSCII(QString::fromLocal8Bit(line.at(1)),true));
                 item->setText(1, CBMroutines::stringToPETSCII(entry, true));
-                item->setText(2, CBMroutines::stringToPETSCII(QString(line.at(3)).toUpper(),true));
+                item->setText(2, CBMroutines::stringToPETSCII(QString::fromLocal8Bit(line.at(3)).toUpper(),true));
                 item->setData(3,Qt::DisplayRole, line.at(2));
                 ui->d64contents->addTopLevelItem(item);
             }

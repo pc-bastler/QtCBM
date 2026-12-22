@@ -1,6 +1,9 @@
 #include "detailsinfodialog.h"
 #include "ui_detailsinfodialog.h"
 
+#include <QApplication>
+#include <QStyle>
+
 detailsInfoDialog::detailsInfoDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::detailsInfoDialog)

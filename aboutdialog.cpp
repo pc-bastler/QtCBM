@@ -2,6 +2,8 @@
 #include "ui_aboutdialog.h"
 #include "version.h"
 
+#include <QFont>
+
 aboutDialog::aboutDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::aboutDialog)

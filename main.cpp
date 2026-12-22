@@ -1,7 +1,10 @@
 #include "filewindow.h"
 #include <QApplication>
 #include <QtDebug>
-#include <QtSingleApplication>
+#include <QDir>
+#include <QFile>
+#include <QLockFile>
+#include <QTextStream>
 #include <QMessageBox>
 #include <QStandardPaths>
 
@@ -27,7 +30,7 @@ void localMessageHandler(QtMsgType type, const QMessageLogContext &context, cons
             txt = QString("Undefined message type. Message: %1").arg(msg);
     }
 
-    QString directory = QStandardPaths::locate(QStandardPaths::DataLocation, QString(), QStandardPaths::LocateDirectory);
+    QString directory = QStandardPaths::locate(QStandardPaths::AppDataLocation, QString(), QStandardPaths::LocateDirectory);
     if (directory.isEmpty())
         directory = QDir::homePath() + "/." + QCoreApplication::applicationName();
 
@@ -40,9 +43,11 @@ void localMessageHandler(QtMsgType type, const QMessageLogContext &context, cons
     }
 
     QFile outFile(directory + "/messages.log");
-    outFile.open(QIODevice::WriteOnly | QIODevice::Append);
+    if (!outFile.open(QIODevice::WriteOnly | QIODevice::Append))
+        return;
+
     QTextStream ts(&outFile);
-    ts << txt << endl;
+    ts << txt << Qt::endl;
     ts.flush();
     outFile.close();
 }
@@ -50,19 +55,22 @@ void localMessageHandler(QtMsgType type, const QMessageLogContext &context, cons
 int main(int argc, char *argv[])
 {
     qInstallMessageHandler(localMessageHandler);
-    QtSingleApplication a("QtCBM", argc, argv);
+    QApplication a(argc, argv);
+    QCoreApplication::setApplicationName("QtCBM");
+    QCoreApplication::setOrganizationName("mvgrafx");
 
-    if (a.isRunning())
+    const QString lockPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation) + QDir::separator() + "QtCBM.lock";
+    QLockFile lockFile(lockPath);
+    lockFile.setStaleLockTime(0);
+    if (!lockFile.tryLock())
     {
-        a.sendMessage("Already started");
-        QMessageBox::warning(NULL, "QtCBM", "Another instance of this application is already running. Press OK to exit.", QMessageBox::Ok, QMessageBox::Ok);
+        QMessageBox::warning(nullptr, "QtCBM", "Another instance of this application is already running. Press OK to exit.", QMessageBox::Ok, QMessageBox::Ok);
         return 1;
     }
 
     FileWindow w;
     w.show();
 
-    a.setActivationWindow(&w);
 
     if (argc > 1)
         w.writeD64FromArgs(QString(argv[1]));

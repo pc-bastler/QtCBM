@@ -1,3 +1,5 @@
+#include <QApplication>
+#include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -9,8 +11,9 @@
 #include <QMessageBox>
 #include <QProcessEnvironment>
 #include <QProgressBar>
-#include <QRegExp>
+#include <QRegularExpression>
 #include <QString>
+#include <QTextStream>
 #include <QThread>
 #include <QTreeWidgetItem>
 #include <QUrl>
@@ -85,7 +88,7 @@ FileWindow::FileWindow(QWidget *parent) :
     proc_cbmcopy = new QProcess(this);
     connect(proc_cbmcopy, SIGNAL(finished(int,QProcess::ExitStatus)), this, SLOT(cbmFileCopyFinished(int,QProcess::ExitStatus)));
 
-#ifdef Q_OS_OSX
+#ifdef Q_OS_MACOS
     // Set up the environment to use bundled opencbm on Mac
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert("OPENCBM_HOME", QCoreApplication::applicationDirPath());
@@ -262,12 +265,12 @@ void FileWindow::writeCBMconf()
     if (confFile.open(QIODevice::ReadWrite | QIODevice::Text))
     {
         QTextStream stream(&confFile);
-        stream << "[plugins]" << endl;
-        stream << "default="+cableType << endl;
-        stream << "[xu1541]" << endl;
-        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xu1541.0.4.99.97.dylib" << endl;
-        stream << "[xum1541]" << endl;
-        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xum1541.0.4.99.97.dylib" << endl;
+        stream << "[plugins]" << Qt::endl;
+        stream << "default="+cableType << Qt::endl;
+        stream << "[xu1541]" << Qt::endl;
+        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xu1541.0.4.99.97.dylib" << Qt::endl;
+        stream << "[xum1541]" << Qt::endl;
+        stream << "location="+QCoreApplication::applicationDirPath()+"/plugins/libopencbm-xum1541.0.4.99.97.dylib" << Qt::endl;
     } else
     {
         QMessageBox::warning(this,"QtCBM","Unable to write opencbm.conf: "+confFile.errorString(), QMessageBox::Ok, QMessageBox::Ok);
@@ -301,14 +304,13 @@ void FileWindow::loadSettings()
     generateRandomDiskname = settings->value("genrandomdisk", false).toBool();
     cableType = settings->value("cableType", "xum1541").toString();
 
-#ifdef Q_OS_OSX
+#ifdef Q_OS_MACOS
     writeCBMconf();
 #endif
 
     // Load the C64 system font from resources
-    fontDB = new QFontDatabase();
-    fontDB->addApplicationFont(":/res/fonts/C64_Elite_Mono_v1.0-STYLE.ttf");
-    fontDB->addApplicationFont(":/res/fonts/c64.ttf");
+    QFontDatabase::addApplicationFont(":/res/fonts/C64_Elite_Mono_v1.0-STYLE.ttf");
+    QFontDatabase::addApplicationFont(":/res/fonts/c64.ttf");
 
     QFileInfo file(cbmctrl);
     if (file.isExecutable())
@@ -326,14 +328,15 @@ void FileWindow::loadSettings()
             while(proc->waitForReadyRead())
                 data.append(proc->readAllStandardOutput());
 
-            QString s_ver = QString(data).trimmed();
+            QString s_ver = QString::fromLocal8Bit(data).trimmed();
 
-            QRegExp rx("cbmctrl\\s+version\\s+(\\d+)\\.(\\d+)\\.(\\d+)");
-            if (rx.indexIn(s_ver) >= 0)
+            const QRegularExpression rx("cbmctrl\\s+version\\s+(\\d+)\\.(\\d+)\\.(\\d+)");
+            const QRegularExpressionMatch match = rx.match(s_ver);
+            if (match.hasMatch())
             {
-                int major = rx.cap(1).toInt();
-                int minor = rx.cap(2).toInt();
-                int revis = rx.cap(3).toInt();
+                int major = match.captured(1).toInt();
+                int minor = match.captured(2).toInt();
+                int revis = match.captured(3).toInt();
 
                 cbmctrlhasraw = (major > 0 || minor > 4 || revis >= 99);
             }
@@ -873,26 +876,28 @@ void FileWindow::cbmCopyFinished(int x, QProcess::ExitStatus status)
 
 void FileWindow::cbmCopyProgress()
 {
-    QString output = proc_d64copy->readAllStandardOutput();
-    QRegExp rx("\\s?(\\d+):\\s*([\\*\\.\\-\\?]+)\\s*(\\d+)%\\s*(\\d+)\\/(\\d+).*");
-    QRegExp rxTrackChange("\\s?(\\d+):\\s*([\\*\\.\\-\\?]+)\\s*");
-    QRegExp rxDone(".*(\\d+ blocks copied)\\.");
-    if (rx.indexIn(output) >= 0)
+    QString output = QString::fromLocal8Bit(proc_d64copy->readAllStandardOutput());
+    const QRegularExpression rx("\\s?(\\d+):\\s*([\\*\\.\\-\\?]+)\\s*(\\d+)%\\s*(\\d+)\\/(\\d+).*");
+    const QRegularExpression rxTrackChange("\\s?(\\d+):\\s*([\\*\\.\\-\\?]+)\\s*");
+    const QRegularExpression rxDone(".*(\\d+ blocks copied)\\.");
+    const QRegularExpressionMatch match = rx.match(output);
+    const QRegularExpressionMatch doneMatch = rxDone.match(output);
+    if (match.hasMatch())
     {
-        progbar->setValue(rx.cap(3).toInt());
-        currBlock = rx.cap(4).toInt();
+        progbar->setValue(match.captured(3).toInt());
+        currBlock = match.captured(4).toInt();
 #ifdef Q_OS_WIN
-        progbar->setFormat("Track: "+rx.cap(1)+" Block: "+rx.cap(4)+"/"+rx.cap(5));
+        progbar->setFormat("Track: "+match.captured(1)+" Block: "+match.captured(4)+"/"+match.captured(5));
 #endif
-#ifdef Q_OS_MAC
-        ui->statusBar->showMessage("Track: "+rx.cap(1)+", Block: "+rx.cap(4)+"/"+rx.cap(5));
+#ifdef Q_OS_MACOS
+        ui->statusBar->showMessage("Track: "+match.captured(1)+", Block: "+match.captured(4)+"/"+match.captured(5));
 #endif
-    } else if (rxTrackChange.indexIn(output) >= 0)
+    } else if (rxTrackChange.match(output).hasMatch())
     {
         //qDebug() << "Next track detected";
-    } else if (rxDone.indexIn(output) >= 0)
+    } else if (doneMatch.hasMatch())
     {
-        ui->statusBar->showMessage(rxDone.cap(1));
+        ui->statusBar->showMessage(doneMatch.captured(1));
     }
 }
 
@@ -907,12 +912,13 @@ void FileWindow::cbmDetectFinished(int, QProcess::ExitStatus)
 {
     resetUI();
 
-    QString output = proc_cbmDetect->readAllStandardOutput().trimmed();
+    QString output = QString::fromLocal8Bit(proc_cbmDetect->readAllStandardOutput()).trimmed();
 
-    QRegExp rx("(\\d+):\\s*(.*)");
-    if (rx.indexIn(output) >= 0)
+    const QRegularExpression rx("(\\d+):\\s*(.*)");
+    const QRegularExpressionMatch match = rx.match(output);
+    if (match.hasMatch())
     {
-        QMessageBox::information(this, "QtCBM", "Found drive id "+rx.cap(1)+": "+rx.cap(2), QMessageBox::Ok, QMessageBox::Ok);
+        QMessageBox::information(this, "QtCBM", "Found drive id "+match.captured(1)+": "+match.captured(2), QMessageBox::Ok, QMessageBox::Ok);
     } else
     {
         QMessageBox::warning(this, "QtCBM", "No drives found.", QMessageBox::Ok, QMessageBox::Ok);
@@ -964,9 +970,9 @@ void FileWindow::cbmDirFinished(int, QProcess::ExitStatus)
     QList<QByteArray> dirlist = proc_cbmDir->readAllStandardOutput().split('\n');
     for (int i = 0; i < dirlist.count(); i++)
     {
-        QRegExp rxLabel("(0|1)\\s.\"(.*)\"\\s*(.*)");
-        QRegExp rxDirEntry("(\\d+)\\s*.\"(.*)\"\\s+(\\S\\S\\S)");
-        QRegExp rxFreeSpace("(\\d+)\\s\\S\\S\\S\\S\\S\\S\\s\\S\\S\\S\\S");
+        const QRegularExpression rxLabel("(0|1)\\s.\"(.*)\"\\s*(.*)");
+        const QRegularExpression rxDirEntry("(\\d+)\\s*.\"(.*)\"\\s+(\\S\\S\\S)");
+        const QRegularExpression rxFreeSpace("(\\d+)\\s\\S\\S\\S\\S\\S\\S\\s\\S\\S\\S\\S");
         QByteArray rawname = dirlist.at(i).mid(6,16);
         rawname = rawname.mid(0, rawname.indexOf('"'));
         qDebug() << rawname.data();
@@ -975,26 +981,30 @@ void FileWindow::cbmDirFinished(int, QProcess::ExitStatus)
 
         //qDebug() << "raw: " << regstring;
 
-        if (rxDirEntry.indexIn(regstring) >= 0)
+        const QRegularExpressionMatch dirEntryMatch = rxDirEntry.match(regstring);
+        const QRegularExpressionMatch freeSpaceMatch = rxFreeSpace.match(QString::fromLocal8Bit(dirlist.at(i)));
+        const QRegularExpressionMatch labelMatch = rxLabel.match(QString::fromLocal8Bit(dirlist.at(i)));
+
+        if (dirEntryMatch.hasMatch())
         {
-            //qDebug() << "filename: " << rxDirEntry.cap(2);
+            //qDebug() << "filename: " << dirEntryMatch.captured(2);
             QTreeWidgetItem *item = new QTreeWidgetItem();
-            item->setText(0, CBMroutines::stringToPETSCII(rxDirEntry.cap(1).toLocal8Bit(), false, cbmctrlhasraw));
-            item->setText(1, CBMroutines::stringToPETSCII(CBMroutines::formatFileSize(rxDirEntry.cap(1).toInt()*254), cbmctrlhasraw));
-            item->setText(2, CBMroutines::stringToPETSCII(QString(rxDirEntry.cap(2)), cbmctrlhasraw));
-            item->setText(3, rxDirEntry.cap(3).toUpper());
+            item->setText(0, CBMroutines::stringToPETSCII(dirEntryMatch.captured(1).toLocal8Bit(), false, cbmctrlhasraw));
+            item->setText(1, CBMroutines::stringToPETSCII(CBMroutines::formatFileSize(dirEntryMatch.captured(1).toInt()*254), cbmctrlhasraw));
+            item->setText(2, CBMroutines::stringToPETSCII(QString(dirEntryMatch.captured(2)), cbmctrlhasraw));
+            item->setText(3, dirEntryMatch.captured(3).toUpper());
             item->setData(4, Qt::DisplayRole, rawname);
             ui->cbmFiles->addTopLevelItem(item);
-        } else if (rxFreeSpace.indexIn(QString(dirlist.at(i))) >= 0)
+        } else if (freeSpaceMatch.hasMatch())
         {
             //qDebug() << "freespace: " << dirlist.at(i);
-            QString tmp_fs = QString(rxFreeSpace.cap(1)+" blocks ("+CBMroutines::formatFileSize(rxFreeSpace.cap(1).toInt()*254)+") free");
+            QString tmp_fs = QString(freeSpaceMatch.captured(1)+" blocks ("+CBMroutines::formatFileSize(freeSpaceMatch.captured(1).toInt()*254)+") free");
             ui->freeSpace->setText(CBMroutines::stringToPETSCII(tmp_fs.toLatin1(), false, cbmctrlhasraw));
-        } else if (rxLabel.indexIn(QString(dirlist.at(i))) >= 0)
+        } else if (labelMatch.hasMatch())
         {
             //qDebug() << "label: " << dirlist.at(i);
-            ui->diskLabel->setText(CBMroutines::stringToPETSCII(rxLabel.cap(2).trimmed(), cbmctrlhasraw));
-            ui->diskId->setText(CBMroutines::stringToPETSCII(rxLabel.cap(3).trimmed(), cbmctrlhasraw));
+            ui->diskLabel->setText(CBMroutines::stringToPETSCII(labelMatch.captured(2).trimmed(), cbmctrlhasraw));
+            ui->diskId->setText(CBMroutines::stringToPETSCII(labelMatch.captured(3).trimmed(), cbmctrlhasraw));
         }
     }
     ui->cbmFiles->resizeColumnToContents(0);
@@ -1043,10 +1053,10 @@ void FileWindow::on_CBMFormat_clicked()
     if (QMessageBox::question(this, "QtCBM", "This will erase ALL data on the floppy disk. Continue?", QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes)
     {
         diskLabel = QInputDialog::getText(this, "QtCBM", "Diskname,ID:", QLineEdit::Normal, diskLabel, &ok).toUpper();
-        QRegExp rx("[\\s\\S]+,\\d+");
+        const QRegularExpression rx("[\\s\\S]+,\\d+");
         if (ok)
         {
-            if (rx.indexIn(diskLabel) >= 0)
+            if (rx.match(diskLabel).hasMatch())
             {
                 if (confirmExecute(cbmforng, QStringList() << QString::number(deviceid) << diskLabel))
                 {
@@ -1247,7 +1257,7 @@ QString subWildCard(QString in)
 
     for (int i = 0; i < in.length(); i++)
     {
-        if (in.at(i) > 127)
+        if (in.at(i).unicode() > 127)
         {
             output.append('?');
         } else
@@ -1260,11 +1270,12 @@ QString subWildCard(QString in)
 
 void FileWindow::on_CBMScratch_clicked()
 {
-    QByteArray cbmFilename = getSelectedCBMFile("Please select one item to delete.");
-    //QByteArray cbmFilename = "2E??????????????";
-    if (cbmFilename.isEmpty())
+    const QByteArray cbmFilenameBytes = getSelectedCBMFile("Please select one item to delete.");
+    //QByteArray cbmFilenameBytes = "2E??????????????";
+    if (cbmFilenameBytes.isEmpty())
         return;
 
+    const QString cbmFilename = QString::fromLocal8Bit(cbmFilenameBytes);
     if (QMessageBox::question(this, "QtCBM", "Are you sure you want to delete the file \""+cbmFilename+"\" from the current disk?", QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes)
     {
 
@@ -1293,7 +1304,7 @@ void FileWindow::on_CBMRename_clicked()
 {
     bool ok = false;
 
-    QString cbmFilename = getSelectedCBMFile("Please select a file to rename.");
+    QString cbmFilename = QString::fromLocal8Bit(getSelectedCBMFile("Please select a file to rename."));
     if (cbmFilename.isEmpty())
         return;
 
