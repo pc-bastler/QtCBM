@@ -429,9 +429,10 @@ void FileWindow::localFiles_selectionChanged(const QItemSelection &selected, con
     {
         QFileSystemModel *model = (QFileSystemModel*)ui->localFiles->model();
         QFile *file = new QFile(model->filePath(index));
-        size+=file->size();
+        const qint64 fileSize = file->size();
+        size += fileSize;
+        blocks += fileSize == 0 ? 1 : (fileSize + 253) / 254;
     }
-    blocks = size / 254;
     QString sizeString = CBMroutines::formatFileSize(size);
     QString blockString = QString::number(blocks);
     ui->selectedKB->setText(sizeString);
@@ -1048,12 +1049,12 @@ void FileWindow::on_CBMFormat_clicked()
     bool ok;
 
     if (generateRandomDiskname)
-        diskLabel = CBMroutines::randomString(8)+","+QString::number(rand() % 100);
+        diskLabel = CBMroutines::randomString(8)+","+QString("%1").arg(rand() % 100, 2, 10, QChar('0'));
 
     if (QMessageBox::question(this, "QtCBM", "This will erase ALL data on the floppy disk. Continue?", QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes)
     {
         diskLabel = QInputDialog::getText(this, "QtCBM", "Diskname,ID:", QLineEdit::Normal, diskLabel, &ok).toUpper();
-        const QRegularExpression rx("[\\s\\S]+,\\d+");
+        const QRegularExpression rx("\\A[^,\\r\\n]+,[^,\\r\\n]{2}\\z");
         if (ok)
         {
             if (rx.match(diskLabel).hasMatch())
@@ -1309,14 +1310,16 @@ void FileWindow::on_CBMRename_clicked()
         return;
 
     QString newFilename = QInputDialog::getText(this, "QtCBM", "New filename:", QLineEdit::Normal, "", &ok);
-    if (ok && confirmExecute(cbmctrl, QStringList() << "command" << QString::number(deviceid) << "R0:"+cbmFilename+"="+newFilename))
+    newFilename = newFilename.toUpper();
+    const QString renameCommand = "R0:"+newFilename+"="+cbmFilename;
+    if (ok && confirmExecute(cbmctrl, QStringList() << "command" << QString::number(deviceid) << renameCommand))
     {
         progbar = new QProgressBar(this);
         progbar->setMinimum(0);
         progbar->setMaximum(0);
         ui->statusBar->addPermanentWidget(progbar);
 
-        proc_cbmRename->start(cbmctrl, QStringList() << "command" << QString::number(deviceid) << "R0:"+cbmFilename+"="+newFilename);
+        proc_cbmRename->start(cbmctrl, QStringList() << "command" << QString::number(deviceid) << renameCommand);
         if (!proc_cbmRename->waitForStarted())
         {
             QMessageBox::warning(this,"Error", "Failed to execute "+cbmctrl+"\n\nExit status: "+QString::number(proc_cbmRename->exitCode()), QMessageBox::Ok, QMessageBox::Ok);
